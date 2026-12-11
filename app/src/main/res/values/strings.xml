@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Давление стакана</string>
+    <string name="intro">Доля покупателей (B) и продавцов (S) в стакане Binance Spot, как полоска под стаканом на сайте.</string>
+    <string name="tick_content">Tick content</string>
+    <string name="tick_help">Строка на пару: BTCUSDT: 0.01 0.1 1 10 50 100</string>
+    <string name="api_key">Binance API Key (необязательно)</string>
+    <string name="api_help">Стакан публичный. Secret Key не нужен, не вводите его.</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="status_running">Работает, откройте шторку</string>
+    <string name="status_stopped">Остановлено</string>
+    <string name="need_notifications">Разрешите уведомления для приложения в настройках Android, иначе шторку не показать</string>
+    <string name="channel">Давление стакана</string>
+</resources>
