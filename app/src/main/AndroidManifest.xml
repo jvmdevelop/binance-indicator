@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- Бэкап выключен: ключ зашифрован Keystore этого устройства -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -27,7 +26,6 @@
             </intent-filter>
         </activity>
 
-        <!-- specialUse: у dataSync лимит 6 часов в сутки на Android 15+ -->
         <service
             android:name=".PressureService"
             android:exported="false"
