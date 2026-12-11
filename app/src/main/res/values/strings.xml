@@ -11,4 +11,18 @@
     <string name="status_stopped">Остановлено</string>
     <string name="need_notifications">Разрешите уведомления для приложения в настройках Android, иначе шторку не показать</string>
     <string name="channel">Давление стакана</string>
+    <string name="feed_connecting">подключение…</string>
+    <string name="feed_resyncing">обновление стакана…</string>
+    <string name="feed_reconnecting">нет связи, переподключение…</string>
+    <string name="feed_offline">нет связи с Binance</string>
+    <string name="feed_unknown_pair">нет такой пары на Binance Spot</string>
+    <string name="feed_rate_limited">лимит запросов Binance, ждём</string>
+    <string name="feed_region_blocked">Binance недоступен в вашем регионе</string>
+    <string name="feed_rejected">Binance отклонил запрос (%1$d), проверьте API Key</string>
+    <string name="feed_server_error">ошибка Binance %1$d</string>
+    <string name="tick_error_unknown_token">Не понял «%1$s»</string>
+    <string name="tick_error_no_pair">Нет пары в строке «%1$s»</string>
+    <string name="tick_error_no_ticks">Нет шагов в строке «%1$s»</string>
+    <string name="tick_error_non_positive">Шаг должен быть больше 0, дробь пишется через точку: 0.01</string>
+    <string name="tick_error_empty">Укажите хотя бы одну пару</string>
 </resources>

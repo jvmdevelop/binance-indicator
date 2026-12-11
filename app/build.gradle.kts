@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// Подпись релиза: keystore.properties не в git; без него release собирается неподписанным
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
