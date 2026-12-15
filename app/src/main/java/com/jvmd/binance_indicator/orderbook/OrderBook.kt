@@ -5,25 +5,32 @@ class OrderBook {
     private val asks = Asks()
     private var lastUpdateId = 0L
     private var ready = false
+    private var synced = false
 
     val bestBid: Double? get() = bids.bestPrice
 
     fun reset() {
         ready = false
+        synced = false
         bids.clear()
         asks.clear()
     }
 
     fun applySnapshot(snapshot: DepthSnapshot) {
         reset()
-        update(snapshot.bids, snapshot.asks, snapshot.lastUpdateId)
+        bids.applySnapshot(snapshot.bids, snapshot.limit)
+        asks.applySnapshot(snapshot.asks, snapshot.limit)
+        lastUpdateId = snapshot.lastUpdateId
         ready = true
     }
 
     fun applyDiff(diff: DepthDiff): DiffResult {
         if (!ready || diff.lastUpdateId <= lastUpdateId) return DiffResult.IGNORED
-        if (diff.firstUpdateId > lastUpdateId + 1) return DiffResult.GAP
-        update(diff.bids, diff.asks, diff.lastUpdateId)
+        if (!continues(diff)) return DiffResult.GAP
+        bids.update(diff.bids)
+        asks.update(diff.asks)
+        lastUpdateId = diff.lastUpdateId
+        synced = true
         return DiffResult.APPLIED
     }
 
@@ -34,14 +41,14 @@ class OrderBook {
         if (buy.rows == 0 || sell.rows == 0) return null
         return Pressure(
             buyPercent = buy.value / (buy.value + sell.value) * 100,
-            partial = buy.rows < ROWS || sell.rows < ROWS,
+            partial = !buy.complete || !sell.complete,
         )
     }
 
-    private fun update(newBids: List<Level>, newAsks: List<Level>, updateId: Long) {
-        bids.update(newBids)
-        asks.update(newAsks)
-        lastUpdateId = updateId
+    private fun continues(diff: DepthDiff): Boolean {
+        val previous = diff.previousUpdateId
+        return if (synced && previous != null) previous == lastUpdateId
+        else diff.firstUpdateId <= lastUpdateId + 1
     }
 
     private companion object {

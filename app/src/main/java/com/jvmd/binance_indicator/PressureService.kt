@@ -11,6 +11,8 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.jvmd.binance_indicator.feed.BinanceMarketData
 import com.jvmd.binance_indicator.feed.OrderBookFeed
+import com.jvmd.binance_indicator.feed.PairState
+import com.jvmd.binance_indicator.settings.Market
 import com.jvmd.binance_indicator.notification.PressureNotification
 import com.jvmd.binance_indicator.settings.PairConfig
 import com.jvmd.binance_indicator.settings.Settings
@@ -21,7 +23,7 @@ class PressureService : Service() {
     private val mainThread = Handler(Looper.getMainLooper())
     private val notification by lazy { PressureNotification(this) }
     private val settings by lazy { Settings(this) }
-    private var feed: OrderBookFeed? = null
+    private var feeds: List<OrderBookFeed> = emptyList()
 
     override fun onBind(intent: Intent?) = null
 
@@ -41,8 +43,7 @@ class PressureService : Service() {
 
     override fun onDestroy() {
         running = false
-        feed?.stop()
-        feed = null
+        stopFeeds()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -66,13 +67,28 @@ class PressureService : Service() {
     }
 
     private fun restartFeed(pairs: List<PairConfig>) {
-        feed?.stop()
+        stopFeeds()
         val power = getSystemService(PowerManager::class.java)
-        val newFeed = OrderBookFeed(pairs, BinanceMarketData(settings.apiKey))
-        feed = newFeed
-        newFeed.start(shouldPublish = { power.isInteractive }) { state ->
-            mainThread.post { if (feed === newFeed) notification.show(state) }
+        val byMarket = pairs.groupBy(PairConfig::market).mapValues { (market, marketPairs) ->
+            OrderBookFeed(marketPairs, BinanceMarketData(settings.apiKey, market))
         }
+        val started = byMarket.values.toList()
+        feeds = started
+        val latest = mutableMapOf<Market, List<PairState>>()
+        for ((market, feed) in byMarket) {
+            feed.start(shouldPublish = { power.isInteractive }) { state ->
+                mainThread.post {
+                    if (feeds !== started) return@post
+                    latest[market] = state
+                    notification.show(Market.entries.flatMap { latest[it].orEmpty() })
+                }
+            }
+        }
+    }
+
+    private fun stopFeeds() {
+        feeds.forEach(OrderBookFeed::stop)
+        feeds = emptyList()
     }
 
     companion object {
