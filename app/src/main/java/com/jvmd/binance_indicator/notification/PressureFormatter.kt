@@ -12,6 +12,8 @@ import com.jvmd.binance_indicator.feed.FeedStatus
 import com.jvmd.binance_indicator.feed.PairState
 import com.jvmd.binance_indicator.feed.TickState
 import com.jvmd.binance_indicator.orderbook.Pressure
+import com.jvmd.binance_indicator.settings.Market
+import com.jvmd.binance_indicator.settings.TickContent
 import java.math.BigDecimal
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -33,13 +35,13 @@ class PressureFormatter(private val context: Context) {
     }
 
     private fun header(pair: PairState): String {
-        val price = pair.price ?: return pair.symbol
-        return "${pair.symbol}  ${BigDecimal.valueOf(price).stripTrailingZeros().toPlainString()}"
+        val price = pair.price ?: return name(pair)
+        return "${name(pair)}  ${BigDecimal.valueOf(price).stripTrailingZeros().toPlainString()}"
     }
 
     private fun overview(pair: PairState): String {
         val pressure = pair.ticks.firstNotNullOfOrNull { it.pressure }
-        return "${pair.symbol} ${pressure?.let(::roundedPercent) ?: NO_DATA}"
+        return "${name(pair)} ${pressure?.let(::roundedPercent) ?: NO_DATA}"
     }
 
     private fun section(pair: PairState): CharSequence =
@@ -63,10 +65,15 @@ class PressureFormatter(private val context: Context) {
         val pressure = state.pressure ?: return text.append(NO_DATA)
         val buyCells = (pressure.buyPercent / 100 * BAR_CELLS).roundToInt()
         return text
+            .appendColored("${partialMark(pressure)}B ${exactPercent(pressure.buyPercent)} ", BUY_COLOR)
             .appendColored(BUY_CELL.repeat(buyCells), BUY_COLOR)
             .appendColored(SELL_CELL.repeat(BAR_CELLS - buyCells), SELL_COLOR)
-            .appendColored("  ${partialMark(pressure)}B ${exactPercent(pressure.buyPercent)}", BUY_COLOR)
-            .appendColored("  S ${exactPercent(pressure.sellPercent)}", SELL_COLOR)
+            .appendColored(" ${exactPercent(pressure.sellPercent)} S", SELL_COLOR)
+    }
+
+    private fun name(pair: PairState) = when (pair.market) {
+        Market.SPOT -> pair.symbol
+        Market.FUTURES -> TickContent.FUTURES_PREFIX + pair.symbol
     }
 
     private fun statusText(status: FeedStatus): String? = when (status) {

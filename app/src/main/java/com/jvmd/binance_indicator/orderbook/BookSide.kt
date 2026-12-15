@@ -4,14 +4,24 @@ import java.util.TreeMap
 import kotlin.math.ceil
 import kotlin.math.floor
 
-class RowsTotal(val value: Double, val rows: Int)
+class RowsTotal(val value: Double, val rows: Int, val complete: Boolean)
 
-sealed class BookSide(bestFirst: Comparator<Double>) {
+sealed class BookSide(private val bestFirst: Comparator<Double>) {
     private val quantityByPrice = TreeMap<Double, Double>(bestFirst)
+    private var knownUntil: Double? = null
 
     val bestPrice: Double? get() = quantityByPrice.firstEntry()?.key
 
-    fun clear() = quantityByPrice.clear()
+    fun clear() {
+        quantityByPrice.clear()
+        knownUntil = null
+    }
+
+    fun applySnapshot(levels: List<Level>, limit: Int) {
+        clear()
+        update(levels)
+        if (levels.size >= limit) knownUntil = quantityByPrice.lastEntry()?.key
+    }
 
     fun update(levels: List<Level>) {
         for (level in levels) {
@@ -21,19 +31,23 @@ sealed class BookSide(bestFirst: Comparator<Double>) {
     }
 
     fun totalOfBestRows(tick: Double, maxRows: Int): RowsTotal {
+        val limit = knownUntil
         var total = 0.0
         var rows = 0
         var currentRow = Double.NaN
         for ((price, quantity) in quantityByPrice) {
             val row = rowOf(price / tick)
             if (row != currentRow) {
-                if (rows == maxRows) break
+                if (rows == maxRows) return RowsTotal(total, rows, complete = true)
                 currentRow = row
                 rows++
             }
+            if (limit != null && bestFirst.compare(price, limit) > 0) {
+                return RowsTotal(total, rows, complete = false)
+            }
             total += price * quantity
         }
-        return RowsTotal(total, rows)
+        return RowsTotal(total, rows, complete = rows == maxRows && limit == null)
     }
 
     protected abstract fun rowOf(priceInTicks: Double): Double

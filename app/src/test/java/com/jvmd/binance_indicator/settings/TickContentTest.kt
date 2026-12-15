@@ -22,8 +22,21 @@ class TickContentTest {
     }
 
     @Test
+    fun futuresPrefixSelectsFuturesMarket() {
+        assertEquals(
+            listOf(
+                PairConfig("BTCUSDT", listOf("1", "10"), Market.FUTURES),
+                PairConfig("1000PEPEUSDT", listOf("1", "10"), Market.FUTURES),
+                PairConfig("BTCUSDT", listOf("5")),
+                PairConfig("FETUSDT", listOf("5")),
+            ),
+            TickContent.parse("f:btc/usdt F: 1000PEPEUSDT: 1 10\nBTCUSDT FETUSDT: 5"),
+        )
+    }
+
+    @Test
     fun rejectsInvalidInput() {
-        for (text in listOf("", "0.01 1", "BTCUSDT", "BTCUSDT 0,01", "BTCUSDT -1"))
+        for (text in listOf("", "0.01 1", "BTCUSDT", "BTCUSDT 0,01", "BTCUSDT -1", "F: 1"))
             assertThrows(text, TickContentException::class.java) { TickContent.parse(text) }
     }
 }

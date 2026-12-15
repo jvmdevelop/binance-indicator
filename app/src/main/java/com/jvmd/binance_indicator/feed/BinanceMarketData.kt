@@ -1,5 +1,6 @@
 package com.jvmd.binance_indicator.feed
 
+import com.jvmd.binance_indicator.settings.Market
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -8,7 +9,9 @@ import okhttp3.WebSocketListener
 import java.io.Closeable
 import java.util.concurrent.TimeUnit
 
-class BinanceMarketData(private val apiKey: String) : MarketData {
+class BinanceMarketData(private val apiKey: String, market: Market) : MarketData {
+    private val endpoints = Endpoints.of(market)
+
     private val client = OkHttpClient.Builder()
         .pingInterval(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .callTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -22,7 +25,7 @@ class BinanceMarketData(private val apiKey: String) : MarketData {
 
     override fun openStream(symbols: Collection<String>, listener: StreamListener): Closeable {
         val streams = symbols.joinToString("/") { "${it.lowercase()}@depth" }
-        val request = Request.Builder().url("$STREAM_URL/stream?streams=$streams").build()
+        val request = Request.Builder().url("${endpoints.stream}/stream?streams=$streams").build()
         val socket = client.newWebSocket(request, SocketListener(listener))
         return Closeable { socket.cancel() }
     }
@@ -34,7 +37,7 @@ class BinanceMarketData(private val apiKey: String) : MarketData {
     }
 
     private fun snapshotRequest(symbol: String): Request {
-        val builder = Request.Builder().url("$REST_URL/api/v3/depth?symbol=$symbol&limit=$SNAPSHOT_LIMIT")
+        val builder = Request.Builder().url("${endpoints.depth}?symbol=$symbol&limit=${endpoints.snapshotLimit}")
         if (apiKey.isNotEmpty()) builder.header("X-MBX-APIKEY", apiKey)
         return builder.build()
     }
@@ -42,7 +45,7 @@ class BinanceMarketData(private val apiKey: String) : MarketData {
     private fun snapshotResult(response: Response): SnapshotResult {
         val body = response.body.string()
         return when {
-            response.isSuccessful -> SnapshotResult.Loaded(BinanceJson.parseSnapshot(body))
+            response.isSuccessful -> SnapshotResult.Loaded(BinanceJson.parseSnapshot(body, endpoints.snapshotLimit))
             response.code == 400 && UNKNOWN_SYMBOL_ERROR in body -> SnapshotResult.UnknownPair
             else -> SnapshotResult.Failed(errorStatus(response.code), retryAfterMs(response))
         }
@@ -76,11 +79,25 @@ class BinanceMarketData(private val apiKey: String) : MarketData {
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = listener.onLost()
     }
 
+    private class Endpoints(val depth: String, val stream: String, val snapshotLimit: Int) {
+        companion object {
+            fun of(market: Market) = when (market) {
+                Market.SPOT -> Endpoints(
+                    depth = "https://api.binance.com/api/v3/depth",
+                    stream = "wss://stream.binance.com:9443",
+                    snapshotLimit = 5000,
+                )
+                Market.FUTURES -> Endpoints(
+                    depth = "https://fapi.binance.com/fapi/v1/depth",
+                    stream = "wss://fstream.binance.com",
+                    snapshotLimit = 1000,
+                )
+            }
+        }
+    }
+
     private companion object {
-        const val REST_URL = "https://api.binance.com"
-        const val STREAM_URL = "wss://stream.binance.com:9443"
         const val UNKNOWN_SYMBOL_ERROR = "-1121"
-        const val SNAPSHOT_LIMIT = 5000
         const val NORMAL_CLOSURE = 1000
         const val TIMEOUT_SECONDS = 20L
     }

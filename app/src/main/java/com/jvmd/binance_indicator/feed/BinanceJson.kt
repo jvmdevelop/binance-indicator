@@ -9,12 +9,13 @@ import org.json.JSONObject
 class SymbolDiff(val symbol: String, val diff: DepthDiff)
 
 object BinanceJson {
-    fun parseSnapshot(text: String): DepthSnapshot {
+    fun parseSnapshot(text: String, limit: Int): DepthSnapshot {
         val json = JSONObject(text)
         return DepthSnapshot(
             lastUpdateId = json.getLong("lastUpdateId"),
             bids = levels(json.getJSONArray("bids")),
             asks = levels(json.getJSONArray("asks")),
+            limit = limit,
         )
     }
 
@@ -27,6 +28,7 @@ object BinanceJson {
                 lastUpdateId = data.getLong("u"),
                 bids = levels(data.getJSONArray("b")),
                 asks = levels(data.getJSONArray("a")),
+                previousUpdateId = if (data.has("pu")) data.getLong("pu") else null,
             ),
         )
     }

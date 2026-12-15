@@ -60,6 +60,33 @@ class OrderBookTest {
         assertEquals(DiffResult.GAP, smallBook().applyDiff(diff(12, 15)))
     }
 
+    @Test
+    fun levelsBeyondTruncatedSnapshotAreNotTrusted() {
+        val book = OrderBook().apply {
+            applySnapshot(DepthSnapshot(10, rows { Level(100.0 - it, 1.0) }.take(5), rows { Level(101.0 + it, 1.0) }, limit = 5))
+        }
+        book.applyDiff(DepthDiff(11, 11, listOf(Level(50.0, 1e9)), emptyList()))
+        val pressure = book.pressure(1.0)!!
+        assertTrue(pressure.partial)
+        assertTrue(pressure.buyPercent < 50)
+    }
+
+    @Test
+    fun futuresDiffsChainByPreviousUpdateId() {
+        val book = smallBook()
+        assertEquals(DiffResult.APPLIED, book.applyDiff(futuresDiff(8, 20, previous = 7)))
+        assertEquals(DiffResult.APPLIED, book.applyDiff(futuresDiff(25, 30, previous = 20)))
+        assertEquals(DiffResult.GAP, book.applyDiff(futuresDiff(35, 40, previous = 33)))
+    }
+
+    @Test
+    fun futuresFirstDiffMustCoverSnapshot() {
+        assertEquals(DiffResult.GAP, smallBook().applyDiff(futuresDiff(12, 20, previous = 10)))
+    }
+
+    private fun futuresDiff(firstId: Long, lastId: Long, previous: Long) =
+        DepthDiff(firstId, lastId, emptyList(), emptyList(), previousUpdateId = previous)
+
     private fun smallBook() = book(listOf(Level(1.0, 1.0)), listOf(Level(2.0, 1.0)))
 
     private fun diff(firstId: Long, lastId: Long, vararg bids: Level) =

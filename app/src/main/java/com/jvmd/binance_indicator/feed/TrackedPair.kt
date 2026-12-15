@@ -43,6 +43,7 @@ class TrackedPair(private val config: PairConfig) {
 
     fun state() = PairState(
         symbol = symbol,
+        market = config.market,
         price = book.bestBid,
         ticks = config.ticks.map { TickState(it, book.pressure(it.toDouble())) },
         status = status,
