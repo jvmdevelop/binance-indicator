@@ -18,8 +18,8 @@ class OrderBook {
 
     fun applySnapshot(snapshot: DepthSnapshot) {
         reset()
-        bids.applySnapshot(snapshot.bids, snapshot.limit)
-        asks.applySnapshot(snapshot.asks, snapshot.limit)
+        bids.update(snapshot.bids)
+        asks.update(snapshot.asks)
         lastUpdateId = snapshot.lastUpdateId
         ready = true
     }
@@ -31,7 +31,7 @@ class OrderBook {
         asks.update(diff.asks)
         lastUpdateId = diff.lastUpdateId
         synced = true
-        return DiffResult.APPLIED
+        return if (isCrossed()) DiffResult.GAP else DiffResult.APPLIED
     }
 
     fun pressure(tick: Double): Pressure? {
@@ -40,8 +40,8 @@ class OrderBook {
         val sell = asks.totalOfBestRows(tick, ROWS)
         if (buy.rows == 0 || sell.rows == 0) return null
         return Pressure(
-            buyPercent = buy.value / (buy.value + sell.value) * 100,
-            partial = !buy.complete || !sell.complete,
+            buyPercent = buy.quantity / (buy.quantity + sell.quantity) * 100,
+            partial = buy.rows < ROWS || sell.rows < ROWS,
         )
     }
 
@@ -49,6 +49,12 @@ class OrderBook {
         val previous = diff.previousUpdateId
         return if (synced && previous != null) previous == lastUpdateId
         else diff.firstUpdateId <= lastUpdateId + 1
+    }
+
+    private fun isCrossed(): Boolean {
+        val bid = bids.bestPrice ?: return false
+        val ask = asks.bestPrice ?: return false
+        return bid >= ask
     }
 
     private companion object {

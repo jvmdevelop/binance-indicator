@@ -4,7 +4,6 @@ class DepthSnapshot(
     val lastUpdateId: Long,
     val bids: List<Level>,
     val asks: List<Level>,
-    val limit: Int = Int.MAX_VALUE,
 )
 
 class DepthDiff(

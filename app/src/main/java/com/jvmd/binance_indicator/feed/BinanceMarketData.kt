@@ -24,7 +24,7 @@ class BinanceMarketData(private val apiKey: String, market: Market) : MarketData
     }
 
     override fun openStream(symbols: Collection<String>, listener: StreamListener): Closeable {
-        val streams = symbols.joinToString("/") { "${it.lowercase()}@depth" }
+        val streams = symbols.joinToString("/") { "${it.lowercase()}@${endpoints.depthStream}" }
         val request = Request.Builder().url("${endpoints.stream}/stream?streams=$streams").build()
         val socket = client.newWebSocket(request, SocketListener(listener))
         return Closeable { socket.cancel() }
@@ -45,7 +45,7 @@ class BinanceMarketData(private val apiKey: String, market: Market) : MarketData
     private fun snapshotResult(response: Response): SnapshotResult {
         val body = response.body.string()
         return when {
-            response.isSuccessful -> SnapshotResult.Loaded(BinanceJson.parseSnapshot(body, endpoints.snapshotLimit))
+            response.isSuccessful -> SnapshotResult.Loaded(BinanceJson.parseSnapshot(body))
             response.code == 400 && UNKNOWN_SYMBOL_ERROR in body -> SnapshotResult.UnknownPair
             else -> SnapshotResult.Failed(errorStatus(response.code), retryAfterMs(response))
         }
@@ -79,17 +79,24 @@ class BinanceMarketData(private val apiKey: String, market: Market) : MarketData
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = listener.onLost()
     }
 
-    private class Endpoints(val depth: String, val stream: String, val snapshotLimit: Int) {
+    private class Endpoints(
+        val depth: String,
+        val stream: String,
+        val depthStream: String,
+        val snapshotLimit: Int,
+    ) {
         companion object {
             fun of(market: Market) = when (market) {
                 Market.SPOT -> Endpoints(
                     depth = "https://api.binance.com/api/v3/depth",
                     stream = "wss://stream.binance.com:9443",
+                    depthStream = "depth",
                     snapshotLimit = 5000,
                 )
                 Market.FUTURES -> Endpoints(
-                    depth = "https://fapi.binance.com/fapi/v1/depth",
+                    depth = "https://fapi.binance.com/fapi/v1/rpiDepth",
                     stream = "wss://fstream.binance.com",
+                    depthStream = "rpiDepth@500ms",
                     snapshotLimit = 1000,
                 )
             }
