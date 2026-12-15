@@ -4,7 +4,7 @@ import java.util.TreeMap
 import kotlin.math.ceil
 import kotlin.math.floor
 
-class RowsTotal(val quantity: Double, val rows: Int)
+class RowsTotal(val volume: Double, val rows: Int)
 
 sealed class BookSide(bestFirst: Comparator<Double>) {
     private val quantityByPrice = TreeMap<Double, Double>(bestFirst)
@@ -20,7 +20,7 @@ sealed class BookSide(bestFirst: Comparator<Double>) {
         }
     }
 
-    fun totalOfBestRows(tick: Double, maxRows: Int): RowsTotal {
+    fun totalOfBestRows(tick: Double, maxRows: Int, volume: Volume): RowsTotal {
         var total = 0.0
         var rows = 0
         var currentRow = Double.NaN
@@ -31,7 +31,7 @@ sealed class BookSide(bestFirst: Comparator<Double>) {
                 currentRow = row
                 rows++
             }
-            total += quantity
+            total += volume.of(price, quantity)
         }
         return RowsTotal(total, rows)
     }

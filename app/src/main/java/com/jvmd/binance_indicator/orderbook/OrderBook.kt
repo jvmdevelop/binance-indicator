@@ -1,6 +1,6 @@
 package com.jvmd.binance_indicator.orderbook
 
-class OrderBook {
+class OrderBook(private val volume: Volume) {
     private val bids = Bids()
     private val asks = Asks()
     private var lastUpdateId = 0L
@@ -36,11 +36,11 @@ class OrderBook {
 
     fun pressure(tick: Double): Pressure? {
         if (!ready) return null
-        val buy = bids.totalOfBestRows(tick, ROWS)
-        val sell = asks.totalOfBestRows(tick, ROWS)
+        val buy = bids.totalOfBestRows(tick, ROWS, volume)
+        val sell = asks.totalOfBestRows(tick, ROWS, volume)
         if (buy.rows == 0 || sell.rows == 0) return null
         return Pressure(
-            buyPercent = buy.quantity / (buy.quantity + sell.quantity) * 100,
+            buyPercent = buy.volume / (buy.volume + sell.volume) * 100,
             partial = buy.rows < ROWS || sell.rows < ROWS,
         )
     }
