@@ -14,8 +14,8 @@ class OrderBookTest {
     @Test
     fun onlyTop20RowsCount() {
         val book = book(
-            List(30) { Level(100.0 - it, if (it < 20) 1 / (100.0 - it) else 1e6) },
-            List(30) { Level(101.0 + it, if (it < 20) 3 / (101.0 + it) else 1e6) },
+            List(30) { Level(100.0 - it, if (it < 20) 1.0 else 1e6) },
+            List(30) { Level(101.0 + it, if (it < 20) 3.0 else 1e6) },
         )
         val pressure = book.pressure(1.0)!!
         assertEquals(25.0, pressure.buyPercent, 1e-9)
@@ -61,14 +61,23 @@ class OrderBookTest {
     }
 
     @Test
-    fun levelsBeyondTruncatedSnapshotAreNotTrusted() {
-        val book = OrderBook().apply {
-            applySnapshot(DepthSnapshot(10, rows { Level(100.0 - it, 1.0) }.take(5), rows { Level(101.0 + it, 1.0) }, limit = 5))
-        }
-        book.applyDiff(DepthDiff(11, 11, listOf(Level(50.0, 1e9)), emptyList()))
+    fun pressureSumsQuantityNotNotional() {
+        val book = book(rows { Level(1.0 + it * 0.01, 1.0) }.reversed(), rows { Level(1000.0 + it, 1.0) })
+        assertEquals(50.0, book.pressure(0.01)!!.buyPercent, 1e-9)
+    }
+
+    @Test
+    fun levelsAddedByDiffsBeyondSnapshotCount() {
+        val book = book(rows { Level(100.0 - it, 1.0) }.take(5), rows { Level(101.0 + it, 1.0) })
+        book.applyDiff(DepthDiff(11, 11, rows { Level(95.0 - it, 1.0) }.take(15), emptyList()))
         val pressure = book.pressure(1.0)!!
-        assertTrue(pressure.partial)
-        assertTrue(pressure.buyPercent < 50)
+        assertFalse(pressure.partial)
+        assertEquals(50.0, pressure.buyPercent, 1e-9)
+    }
+
+    @Test
+    fun crossedBookIsReportedAsGap() {
+        assertEquals(DiffResult.GAP, smallBook().applyDiff(diff(11, 12, Level(2.5, 1.0))))
     }
 
     @Test
