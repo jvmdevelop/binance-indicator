@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OrderBookTest {
-    private fun book(bids: List<Level>, asks: List<Level>) =
-        OrderBook().apply { applySnapshot(DepthSnapshot(10, bids, asks)) }
+    private fun book(bids: List<Level>, asks: List<Level>, volume: Volume = Volume.BASE) =
+        OrderBook(volume).apply { applySnapshot(DepthSnapshot(10, bids, asks)) }
 
     private fun rows(level: (Int) -> Level) = List(20, level)
 
@@ -61,9 +61,15 @@ class OrderBookTest {
     }
 
     @Test
-    fun pressureSumsQuantityNotNotional() {
-        val book = book(rows { Level(1.0 + it * 0.01, 1.0) }.reversed(), rows { Level(1000.0 + it, 1.0) })
+    fun baseVolumeSumsQuantity() {
+        val book = book(rows { Level(1.0 + it * 0.01, 1.0) }, rows { Level(1000.0 + it, 1.0) })
         assertEquals(50.0, book.pressure(0.01)!!.buyPercent, 1e-9)
+    }
+
+    @Test
+    fun quoteVolumeSumsPriceTimesQuantity() {
+        val book = book(rows { Level(100.0 - it, 3.0 / (100.0 - it)) }, rows { Level(101.0 + it, 1.0 / (101.0 + it)) }, Volume.QUOTE)
+        assertEquals(75.0, book.pressure(1.0)!!.buyPercent, 1e-9)
     }
 
     @Test

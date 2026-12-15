@@ -4,10 +4,17 @@ import com.jvmd.binance_indicator.orderbook.DepthDiff
 import com.jvmd.binance_indicator.orderbook.DepthSnapshot
 import com.jvmd.binance_indicator.orderbook.DiffResult
 import com.jvmd.binance_indicator.orderbook.OrderBook
+import com.jvmd.binance_indicator.orderbook.Volume
+import com.jvmd.binance_indicator.settings.Market
 import com.jvmd.binance_indicator.settings.PairConfig
 
 class TrackedPair(private val config: PairConfig) {
-    private val book = OrderBook()
+    private val book = OrderBook(
+        when (config.market) {
+            Market.SPOT -> Volume.QUOTE
+            Market.FUTURES -> Volume.BASE
+        },
+    )
     private val backoff = Backoff()
     private var status: FeedStatus = FeedStatus.Connecting
 
